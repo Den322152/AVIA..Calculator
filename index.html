@@ -4,67 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0f172a">
-  <style id="brake-centered-layout-fix">
-    /* Explicit class toggle is more reliable in iOS file previews than :has(). */
-    #appContainer.brake-layout-active {
-      display: flex !important;
-      flex-direction: column !important;
-      align-items: stretch !important;
-      justify-content: flex-start !important;
-      width: 100% !important;
-      max-width: 1100px !important;
-      min-width: 0 !important;
-      margin: 0 auto !important;
-      box-sizing: border-box !important;
-    }
-    #appContainer.brake-layout-active > .header,
-    #appContainer.brake-layout-active > .main-tabs,
-    #appContainer.brake-layout-active > #main-brake {
-      display: flex !important;
-      position: relative !important;
-      flex: 0 0 auto !important;
-      float: none !important;
-      clear: both !important;
-      width: 100% !important;
-      max-width: 100% !important;
-      min-width: 0 !important;
-      margin-left: 0 !important;
-      margin-right: 0 !important;
-      box-sizing: border-box !important;
-    }
-    #appContainer.brake-layout-active > .header {
-      flex-direction: column !important;
-      align-items: center !important;
-    }
-    #appContainer.brake-layout-active > .main-tabs {
-      flex-direction: row !important;
-      align-items: stretch !important;
-    }
-    #appContainer.brake-layout-active > #main-brake {
-      flex-direction: column !important;
-      align-items: center !important;
-      justify-content: flex-start !important;
-    }
-    #main-brake .brake-panel {
-      display: block !important;
-      float: none !important;
-      width: 100% !important;
-      max-width: 760px !important;
-      min-width: 0 !important;
-      margin: 0 auto !important;
-      box-sizing: border-box !important;
-    }
-    #main-brake .brake-result {
-      width: 100% !important;
-      max-width: 760px !important;
-      margin-left: auto !important;
-      margin-right: auto !important;
-    }
-    @media (max-width: 767px) {
-      #appContainer.brake-layout-active { padding-left: 14px !important; padding-right: 14px !important; }
-      #main-brake .brake-panel, #main-brake .brake-result { max-width: 100% !important; }
-    }
-  </style>
+
 
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1103,7 +1043,7 @@
       letter-spacing: 0.3px;
       transition: transform 0.1s;
     }
-    #main-hot .timer-start { background: #16a34a; color: #fff; }
+    #main-hot .timer-start { background: #2563eb; color: #fff; }
     #main-hot .timer-pause { background: #f59e0b; color: #111827; }
     #main-hot .timer-reset { background: #334155; color: #e2e8f0; }
     #main-hot .timer-button:active { transform: scale(0.96); }
@@ -1816,7 +1756,7 @@
             <div class="timer-display" id="timerDisplay">00:00:00</div>
           </div>
           <div class="timer-buttons" style="margin-top:10px">
-            <button type="button" class="timer-button timer-reset" id="timerResetButton">СБРОСИТЬ ВРЕМЯ</button>
+            <button type="button" class="timer-button timer-start" id="timerStartButton">START TIME</button>
           </div>
         </div>
       </div>
@@ -1904,8 +1844,6 @@
     // 3. ОСНОВНАЯ ЛОГИКА ПРИЛОЖЕНИЯ
     // ============================================
     function switchMainTab(tabId, btnElement) {
-      const appShell = document.getElementById('appContainer');
-      if (appShell) appShell.classList.toggle('brake-layout-active', tabId === 'main-brake');
       document.querySelectorAll('.main-tab-content').forEach(el => el.classList.remove('active'));
       document.querySelectorAll('.main-tab-btn').forEach(el => el.classList.remove('active'));
       document.getElementById(tabId).classList.add('active');
@@ -3953,13 +3891,6 @@ function getLocalClockTime() {
   return String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
 }
 
-function refreshUnconfirmedClock() {
-  const timeInput = document.getElementById('processingStartTime');
-  if (timeInput && !processingTimeConfirmed && document.activeElement !== timeInput) {
-    timeInput.value = getLocalClockTime();
-  }
-}
-
 function resetStopwatchDisplay() {
   if (timerInterval !== null) {
     clearInterval(timerInterval);
@@ -3969,10 +3900,17 @@ function resetStopwatchDisplay() {
   timerStartedAt = 0;
   timerRunning = false;
   processingStartTimestamp = null;
+  const actionButton = document.getElementById('timerStartButton');
+  if (actionButton) {
+    actionButton.textContent = 'START TIME';
+    actionButton.classList.remove('timer-reset');
+    actionButton.classList.add('timer-start');
+  }
 
   const display = document.getElementById('timerDisplay');
   const status = document.getElementById('timerStatus');
   const timeInput = document.getElementById('processingStartTime');
+  const selectedTimeToPreserve = timeInput ? timeInput.value : '';
 
   display.classList.remove('expired', 'status-cockpit', 'status-cabin', 'status-forbidden');
   status.classList.remove('status-cockpit', 'status-cabin', 'status-forbidden');
@@ -3980,7 +3918,7 @@ function resetStopwatchDisplay() {
   processingTimeConfirmed = false;
   if (timeInput) {
     timeInput.classList.remove('time-confirmed');
-    timeInput.value = getLocalClockTime();
+    // Keep the time selected by the user; RESET must not replace it with the current clock.
   }
   const timerCard = document.getElementById('timerCard');
   if (timerCard) timerCard.classList.remove('timer-running');
@@ -4009,6 +3947,10 @@ function resetStopwatchDisplay() {
     status.classList.remove('status-entry');
     status.textContent = '';
     status.style.display = 'none';
+  }
+  // После RESET показываем фактическое текущее время; следующий запуск начнётся от него.
+  if (timeInput) {
+    timeInput.value = getLocalClockTime();
   }
 }
 
@@ -4040,6 +3982,12 @@ function startAutomaticTimer() {
   if (start.getTime() - now.getTime() > 12 * 60 * 60 * 1000) start.setDate(start.getDate() - 1);
   processingStartTimestamp = start.getTime();
   timerRunning = true;
+  const actionButton = document.getElementById('timerStartButton');
+  if (actionButton) {
+    actionButton.textContent = 'RESET';
+    actionButton.classList.remove('timer-start');
+    actionButton.classList.add('timer-reset');
+  }
   lastRangeStatus = null;
   if (!isRangeTimerMode()) {
     document.getElementById('timerStatus').textContent = processingStartTimestamp > Date.now() ? 'WAITING FOR START TIME' : 'RUNNING';
@@ -4058,65 +4006,20 @@ window.addEventListener('DOMContentLoaded', () => {
   clearNumberInputOnFocus(document.getElementById('oat'));
   clearNumberInputOnFocus(document.getElementById('vis'));
   const processingTimeInput = document.getElementById('processingStartTime');
-  processingTimeInput.value = getLocalClockTime();
-  // Разблокируем звук в момент прямого касания/нажатия пользователя.
+  if (!processingTimeInput.value) processingTimeInput.value = getLocalClockTime();
+  // Изменение времени никогда не запускает таймер автоматически.
+  // Запуск выполняется только явным нажатием START TIME.
   ['pointerdown', 'touchstart', 'mousedown', 'click', 'keydown', 'focus'].forEach(eventName => {
     processingTimeInput.addEventListener(eventName, unlockTimerAudio, { passive: true });
   });
-  // iOS time wheel can emit `change` while the user is still scrolling.
-  // Wait until the native picker is confirmed and the input loses focus
-  // (the blue checkmark on iPhone) before starting the HOT timer.
-  let pendingTimeConfirmation = false;
-  let confirmationCheckTimer = null;
-
-  const commitConfirmedProcessingTime = () => {
-    if (!pendingTimeConfirmation || !processingTimeInput.value) return;
-    pendingTimeConfirmation = false;
-    if (confirmationCheckTimer !== null) {
-      clearTimeout(confirmationCheckTimer);
-      confirmationCheckTimer = null;
+  document.getElementById('timerStartButton').addEventListener('click', () => {
+    if (timerRunning) {
+      resetStopwatch();
+      return;
     }
+    if (!processingTimeInput.value || !timerTargetMinutes) return;
     startAutomaticTimer();
-  };
-
-  processingTimeInput.addEventListener('input', () => {
-    pendingTimeConfirmation = true;
   });
-
-  processingTimeInput.addEventListener('change', () => {
-    pendingTimeConfirmation = true;
-    // On iOS the native time picker may close after the change event.
-    // Check shortly afterwards; if focus has left the field, the blue
-    // confirmation checkmark has committed the selected time.
-    if (confirmationCheckTimer !== null) clearTimeout(confirmationCheckTimer);
-    confirmationCheckTimer = setTimeout(() => {
-      confirmationCheckTimer = null;
-      if (document.activeElement !== processingTimeInput) {
-        commitConfirmedProcessingTime();
-      }
-    }, 180);
-  });
-
-  const finishTimePickerIfClosed = () => {
-    if (pendingTimeConfirmation && processingTimeInput.value) {
-      commitConfirmedProcessingTime();
-    }
-  };
-
-  processingTimeInput.addEventListener('blur', finishTimePickerIfClosed);
-  processingTimeInput.addEventListener('focusout', finishTimePickerIfClosed);
-
-  // iOS can return from its native picker without a reliable blur event.
-  // A tap elsewhere after the picker closes is a safe final confirmation.
-  document.addEventListener('pointerdown', (event) => {
-    if (event.target !== processingTimeInput &&
-        !processingTimeInput.contains(event.target) &&
-        document.activeElement !== processingTimeInput) {
-      finishTimePickerIfClosed();
-    }
-  }, true);
-  document.getElementById('timerResetButton').addEventListener('click', resetStopwatch);
-  setInterval(refreshUnconfirmedClock, 1000);
   updateControls();
 });
 
@@ -4155,9 +4058,12 @@ window.addEventListener('DOMContentLoaded', () => {
         #main-brake .brake-field.needs-input select{border-color:#22c55e!important;box-shadow:0 0 0 2px rgba(34,197,94,.16);background:#10251f}
         #main-brake .brake-field.needs-input label{color:#86efac}
         #main-brake .brake-field.full{grid-column:1/-1}
-        #main-brake .brake-field label{display:block;min-height:1.25em;font-size:clamp(.68rem,1.5vw,.78rem);font-weight:800;letter-spacing:.45px;line-height:1.35;color:#aebed3;margin:0 0 7px;overflow-wrap:anywhere}
-        #main-brake .brake-field input,#main-brake .brake-field select{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;min-height:46px;border:1px solid #475569;border-radius:10px;background:#071222;color:#f8fafc;padding:11px 12px;font:inherit;font-size:clamp(.92rem,2vw,1rem)}
-        #main-brake .brake-field select{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+        #main-brake .brake-field label{display:block;font-size:clamp(.7rem,2vw,.78rem);font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:#94a3b8;padding-left:2px;line-height:1.35;margin:0 0 0;overflow-wrap:anywhere}
+        /* Match HOT input dimensions, typography, colors and corner radius. */
+        #main-brake .brake-field input,#main-brake .brake-field select{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;min-height:0;padding:16px 18px;background:#1e293b;border:1.5px solid #334155;border-radius:16px;color:#f8fafc;font-size:clamp(1.1rem,3vw,1.25rem);font-weight:600;outline:none;transition:border-color .15s,box-shadow .15s,background .2s,color .2s;font-variant-numeric:tabular-nums;appearance:none}
+        #main-brake .brake-field input{text-align:right}
+        #main-brake .brake-field select{text-align:left;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;background-image:url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");background-repeat:no-repeat;background-position:right 18px center;background-size:18px}
+        #main-brake .brake-field input:focus,#main-brake .brake-field select:focus{border-color:#3b82f6}
         #main-brake .brake-field input:disabled{opacity:.55}
         #main-brake .brake-note{font-size:.78rem;line-height:1.5;color:#cbd5e1;background:#17263a;border-left:3px solid #f59e0b;padding:11px;border-radius:8px;margin-top:12px;overflow-wrap:anywhere}
         #main-brake .brake-steps{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
@@ -4184,7 +4090,6 @@ window.addEventListener('DOMContentLoaded', () => {
           #main-brake .brake-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px}
           #main-brake .brake-field.full,#main-brake .brake-method-toggle{grid-column:1/-1}
           #main-brake .brake-field label{font-size:.72rem;letter-spacing:.35px;min-height:2.1em}
-          #main-brake .brake-field input,#main-brake .brake-field select{min-height:40px;padding:8px 10px;font-size:.92rem}
           #main-brake .brake-result{max-width:1100px!important}
         }
         @media(orientation:landscape) and (min-width:900px){
@@ -4192,7 +4097,7 @@ window.addEventListener('DOMContentLoaded', () => {
           #main-brake .brake-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 14px}
           #main-brake .brake-field.full,#main-brake .brake-method-toggle{grid-column:1/-1}
         }
-        @media(orientation:landscape) and (max-height:600px){#main-brake .brake-panel{padding:10px}#main-brake .brake-grid{gap:9px 10px}#main-brake .brake-field input,#main-brake .brake-field select{min-height:38px;padding:7px 9px}}
+        @media(orientation:landscape) and (max-height:600px){#main-brake .brake-panel{padding:10px}#main-brake .brake-grid{gap:9px 10px}}
       </style>
       <div class="brake-panel">
         <h3 id="brakeTitle">RECOMMENDED BRAKE COOLING SCHEDULE</h3>
