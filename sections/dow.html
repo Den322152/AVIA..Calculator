@@ -1,1 +1,50 @@
+<!-- ==================== DOW/DOI ==================== -->
+    <div id="main-dow" class="main-tab-content active">
 
+      <div class="input-grid">
+        <div class="field">
+          <label for="dowReg">Aircraft Reg</label>
+          <select id="dowReg" onchange="populateCrewCodes()">
+            <option value="" disabled selected>Выберите борт...</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="dowCrew">Crew Code</label>
+          <select id="dowCrew" onchange="calculateDow()">
+            <option value="" disabled selected>Сначала выберите борт...</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="dowPantry">Pantry Code</label>
+          <select id="dowPantry" onchange="calculateDow()">
+            <option value="" disabled selected>Сначала выберите борт...</option>
+          </select>
+        </div>
+
+        <div class="field" id="dowFieldFlyaway">
+          <label for="dowFlyaway">Fly-away Kit (Fact kg)</label>
+          <input type="number" id="dowFlyaway" min="0" inputmode="decimal" placeholder="250 kg included" oninput="calculateDow()">
+        </div>
+
+        <div class="field field-green" id="dowFieldDow">
+          <label for="dowVal">DOW (Kg)<span class="date-hint">Date of revision: 05-Jun-2026</span></label>
+          <input type="text" id="dowVal" readonly placeholder="" tabindex="-1">
+        </div>
+
+        <div class="field field-green" id="dowFieldDoi">
+          <label for="doiVal">DOI</label>
+          <input type="text" id="doiVal" readonly placeholder="" tabindex="-1">
+        </div>
+
+        <div class="field" id="dowFieldConfig">
+          <label for="dowConfig">Configuration</label>
+          <input type="text" id="dowConfig" readonly placeholder="" tabindex="-1">
+        </div>
+      </div>
+
+      <div id="dowInfo" class="dow-info-text">Выберите параметры для расчета.</div>
+      <hr class="divider">
+      <button type="button" class="reset-btn" onclick="resetDow()">Сброс</button>
+    </div>

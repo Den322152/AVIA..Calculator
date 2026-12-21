@@ -1,0 +1,50 @@
+<!-- ==================== WIND ==================== -->
+    <div id="main-wind" class="main-tab-content">
+      
+      <div class="sub-tabs" style="margin-bottom: 10px;">
+        <button class="sub-tab-btn active" id="btnWindLanding" onclick="setWindMode('landing')">Landing</button>
+        <button class="sub-tab-btn" id="btnWindTakeoff" onclick="setWindMode('takeoff')">Take off</button>
+      </div>
+
+      <div class="input-grid">
+        <div class="field" id="wFieldRwy">
+          <label for="wRwy">RWY COURSE (°)</label>
+          <input type="number" id="wRwy" step="1" min="0" max="360" inputmode="decimal" placeholder="">
+        </div>
+        <div class="field" id="wFieldDir">
+          <label for="wDir">Wind Dir (°)</label>
+          <input type="number" id="wDir" step="1" min="0" max="360" inputmode="decimal" placeholder="">
+        </div>
+        <div class="field" id="wFieldSpd">
+          <label for="wSpd">WIND SPEED</label>
+          <input type="number" id="wSpd" step="0.1" min="0" inputmode="decimal" placeholder="">
+        </div>
+        <div class="field" id="wFieldGust">
+          <label for="wGust">Gust</label>
+          <input type="number" id="wGust" step="0.1" min="0" inputmode="decimal" placeholder="">
+        </div>
+        <div class="field" id="wFieldUnit">
+          <label for="wUnit">Units</label>
+          <select id="wUnit">
+            <option value="ms">m/s</option>
+            <option value="kt">Knots</option>
+          </select>
+        </div>
+        <div class="field" id="wFieldMu">
+          <label for="wMu">Measured Braking Coeff (MBC)</label>
+          <input type="number" id="wMu" step="0.01" min="0" max="1" inputmode="decimal" placeholder="">
+        </div>
+        <div class="field field-green" id="wFieldCross">
+          <label for="wCross">Crosswind</label>
+          <input type="text" id="wCross" readonly placeholder="" tabindex="-1">
+        </div>
+        <div class="field field-green" id="wFieldLong">
+          <label for="wLong">Head/Tailwind</label>
+          <input type="text" id="wLong" readonly placeholder="" tabindex="-1">
+        </div>
+      </div>
+
+      <div id="wInfo" class="wind-info-text">Введите данные для расчета.</div>
+      <hr class="divider">
+      <button type="button" class="reset-btn" onclick="resetWind()">Сброс</button>
+    </div>

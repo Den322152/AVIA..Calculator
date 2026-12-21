@@ -1,0 +1,94 @@
+<!-- ==================== FUEL ==================== -->
+    <div id="main-fuel" class="main-tab-content">
+      <div class="sub-tabs">
+        <button class="sub-tab-btn active" id="btnTab1" onclick="switchSubTab('tab1', this)">Одно требование</button>
+        <button class="sub-tab-btn" id="btnTab2" onclick="switchSubTab('tab2', this)">Два требования</button>
+      </div>
+
+      <div id="fuelSwipeArea">
+        <!-- Fuel 1 -->
+        <div id="tab1" class="sub-tab-content active">
+          <div class="field">
+            <label for="remainingFuel">REMAINING FUEL (Kg)</label>
+            <input type="number" id="remainingFuel" step="1" min="0" inputmode="decimal" placeholder="">
+          </div>
+          <div class="field field-green" id="fieldFuelUsed">
+            <label for="fuelUsed">MAINT FUEL USED (Kg)</label>
+            <input type="text" id="fuelUsed" readonly placeholder="" tabindex="-1">
+          </div>
+          <div class="field field-green" id="fieldBefore">
+            <label for="before">BEFORE UPLIFT (kg)</label>
+            <input type="text" id="before" readonly placeholder="" tabindex="-1">
+          </div>
+          <div class="input-grid">
+            <div class="field" id="fieldAddedLt">
+              <label for="addedLt">ADDED (Lt)</label>
+              <input type="number" id="addedLt" step="0.1" min="0" inputmode="decimal" placeholder="">
+            </div>
+            <div class="field" id="fieldDensity">
+              <label for="density">DENSITY</label>
+              <input type="text" id="density" inputmode="decimal" placeholder="" autocomplete="off">
+            </div>
+            <div class="field" id="fieldAddedKg">
+              <label for="addedKg">ADDED (Kg)</label>
+              <input type="text" id="addedKg" readonly placeholder="" tabindex="-1">
+            </div>
+            <div class="field" id="fieldIndicated">
+              <label for="indicatedTotal">INDICATED TOTAL (Kg)</label>
+              <input type="number" id="indicatedTotal" step="1" min="0" inputmode="decimal" placeholder="">
+            </div>
+          </div>
+          <hr class="divider">
+          <button type="button" class="reset-btn" onclick="resetSingle()">Сброс</button>
+        </div>
+
+        <!-- Fuel 2 -->
+        <div id="tab2" class="sub-tab-content">
+          <div class="field">
+            <label for="remainingFuel2">REMAINING FUEL (Kg)</label>
+            <input type="number" id="remainingFuel2" step="1" min="0" inputmode="decimal" placeholder="">
+          </div>
+          <div class="field field-green" id="fieldFuelUsed2">
+            <label for="fuelUsed2">MAINT FUEL USED (Kg)</label>
+            <input type="text" id="fuelUsed2" readonly placeholder="" tabindex="-1">
+          </div>
+          <div class="field field-green" id="fieldBefore2">
+            <label for="before2">BEFORE UPLIFT (kg)</label>
+            <input type="text" id="before2" readonly placeholder="" tabindex="-1">
+          </div>
+          
+          <div class="input-row">
+            <div class="field" id="fieldAddedLt2">
+              <label for="addedLt2">1. ADDED (Lt)</label>
+              <input type="number" id="addedLt2" step="0.1" min="0" inputmode="decimal" placeholder="">
+            </div>
+            <div class="field" id="fieldAddedLt2b">
+              <label for="addedLt2b">2. ADDED (Lt)</label>
+              <input type="number" id="addedLt2b" step="0.1" min="0" inputmode="decimal" placeholder="">
+            </div>
+          </div>
+          
+          <div class="input-row">
+            <div class="field" id="fieldDensity2">
+              <label for="density2">1. DENSITY</label>
+              <input type="text" id="density2" inputmode="decimal" placeholder="" autocomplete="off">
+            </div>
+            <div class="field" id="fieldDensity2b">
+              <label for="density2b">2. DENSITY</label>
+              <input type="text" id="density2b" inputmode="decimal" placeholder="" autocomplete="off">
+            </div>
+          </div>
+
+          <div class="field" id="fieldAddedKg2">
+            <label for="addedKg2">ADDED (Kg)</label>
+            <input type="text" id="addedKg2" readonly placeholder="" tabindex="-1">
+          </div>
+          <div class="field" id="fieldIndicated2">
+            <label for="indicatedTotal2">INDICATED TOTAL (Kg)</label>
+            <input type="number" id="indicatedTotal2" step="1" min="0" inputmode="decimal" placeholder="">
+          </div>
+          <hr class="divider">
+          <button type="button" class="reset-btn" onclick="resetDouble()">Сброс</button>
+        </div>
+      </div>
+    </div>

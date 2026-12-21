@@ -1,0 +1,73 @@
+<!-- ==================== HOT ==================== -->
+    <div id="main-hot" class="main-tab-content">
+      <div class="field">
+        <label for="fluidType">Тип жидкости</label>
+        <select id="fluidType" onchange="updateControls()">
+          <option value="typeI">Тип I</option>
+          <option value="typeII">Тип II</option>
+          <option value="typeIV" selected>Тип IV</option>
+        </select>
+      </div>
+      <div class="field" id="brandField">
+        <label for="fluidBrand">Марка жидкости (Тип IV)</label>
+        <select id="fluidBrand" onchange="updateControls()">
+          <option value="IV" selected>GENERIC</option>
+          <option value="IV_AVIAFLIGHT">AVIAFLIGHT EG</option>
+          <option value="IV_DEFROST">DEFROST ECO 4</option>
+          <option value="IV_GREEN">GREEN FLO</option>
+          <option value="IV_MIXTURE">AVIAFLIGHT EG & GREEN FLO Mixture</option>
+        </select>
+      </div>
+      <div class="field" id="concField">
+        <label for="concentration">Концентрация</label>
+        <select id="concentration" onchange="calculate()">
+          <option value="100/0" selected>100/0</option>
+          <option value="75/25">75/25</option>
+          <option value="50/50">50/50</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="oat">Температура (OAT, °C)</label>
+        <input type="text" id="oat" placeholder="Например: -2" inputmode="text" autocomplete="off" oninput="onOatInput()">
+      </div>
+      <div class="field hidden" id="visibilityField">
+        <label for="vis">Видимость (м)</label>
+        <input type="number" id="vis" placeholder="Например: 1500" step="100" min="0" inputmode="decimal" oninput="calculate()">
+      </div>
+      <div class="field hidden" id="timeOfDayField">
+        <label for="timeOfDay">Время суток</label>
+        <select id="timeOfDay" onchange="calculate()">
+          <option value="day">День</option>
+          <option value="night">Ночь</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="precipitationType">Тип осадков</label>
+        <select id="precipitationType" onchange="updateControls()"></select>
+      </div>
+
+      <div class="results-row" id="resultsRow">
+        <div class="result-card" id="resultCard">
+          <h3 class="result-title" id="resultTitle">Результат</h3>
+          <span class="season-label">Сезон 2026–2027</span>
+          <div class="hot-time" id="hotValue">--:--</div>
+          <div class="hot-unit" id="hotUnit"></div>
+          <div class="result-details" id="resultDetails"></div>
+          <div id="noteBox" class="note-box" style="display:none;"></div>
+        </div>
+        <div class="timer-card" id="timerCard">
+          <div class="timer-status" id="timerStatus" style="display:none"></div>
+          <div class="timer-time-entry" id="processingTimeEntry" style="display:none">
+            <div class="timer-title">ВВЕДИТЕ ВРЕМЯ НАЧАЛА ОБРАБОТКИ</div>
+            <input type="time" id="processingStartTime" class="processing-time-input" aria-label="Время начала обработки">
+          </div>
+          <div class="timer-readout" id="timerReadout">
+            <div class="timer-readout-label">ОСТАЛОСЬ HOT</div>
+            <div class="timer-display" id="timerDisplay">00:00:00</div>
+          </div>
+          <div class="timer-buttons" style="margin-top:10px">
+            <button type="button" class="timer-button timer-start" id="timerStartButton">START TIME</button>
+          </div>
+        </div>
+      </div>
+    </div>

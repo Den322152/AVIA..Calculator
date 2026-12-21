@@ -1,0 +1,78 @@
+<!-- ==================== TEMP CORRECTION ==================== -->
+    <div id="main-temp" class="main-tab-content">
+      <div class="field" id="tcFieldTemp">
+        <label for="tcTemp">Airport Temp (°C)</label>
+        <input type="text" id="tcTemp" inputmode="text" value="" oninput="handleTempInput()" placeholder="Enter temp">
+      </div>
+
+      <div class="field" id="tcFieldElev">
+        <label for="tcElev">Airport Elevation (ft)</label>
+        <input type="number" id="tcElev" min="0" inputmode="decimal" placeholder="" oninput="calculateTemp()">
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="tc-group">
+        <label for="tcIaf">IAF (ft)</label>
+        <div class="tc-input-group">
+          <input type="number" id="tcIaf" inputmode="decimal" placeholder="Published Alt" oninput="calculateTemp()">
+          <div class="tc-final-value empty" id="tcIafFinal">—</div>
+        </div>
+        <div class="tc-badges">
+          <div class="tc-badge" id="tcIafHeight">Height: —</div>
+          <div class="tc-badge" id="tcIafCorr">Corr: 0 ft</div>
+        </div>
+      </div>
+
+      <div class="tc-group">
+        <label for="tcFaf">FAF (ft)</label>
+        <div class="tc-input-group">
+          <input type="number" id="tcFaf" inputmode="decimal" placeholder="Published Alt" oninput="calculateTemp()">
+          <div class="tc-final-value empty" id="tcFafFinal">—</div>
+        </div>
+        <div class="tc-badges">
+          <div class="tc-badge" id="tcFafHeight">Height: —</div>
+          <div class="tc-badge" id="tcFafCorr">Corr: 0 ft</div>
+        </div>
+      </div>
+
+      <div class="tc-group">
+        <label for="tcStep">Step-down (ft)</label>
+        <div class="tc-input-group">
+          <input type="number" id="tcStep" inputmode="decimal" placeholder="Published Alt" oninput="calculateTemp()">
+          <div class="tc-final-value empty" id="tcStepFinal">—</div>
+        </div>
+        <div class="tc-badges">
+          <div class="tc-badge" id="tcStepHeight">Height: —</div>
+          <div class="tc-badge" id="tcStepCorr">Corr: 0 ft</div>
+        </div>
+      </div>
+
+      <div class="tc-group">
+        <label for="tcMda">MDA / DA (ft)</label>
+        <div class="tc-input-group">
+          <input type="number" id="tcMda" inputmode="decimal" placeholder="Published Alt" oninput="calculateTemp()">
+          <div class="tc-final-value empty" id="tcMdaFinal">—</div>
+        </div>
+        <div class="tc-badges">
+          <div class="tc-badge" id="tcMdaHeight">Height: —</div>
+          <div class="tc-badge" id="tcMdaCorr">Corr: 0 ft</div>
+        </div>
+      </div>
+
+      <div class="tc-group">
+        <label for="tcMissed">Missed Approach (ft)</label>
+        <div class="tc-input-group">
+          <input type="number" id="tcMissed" inputmode="decimal" placeholder="Published Alt" oninput="calculateTemp()">
+          <div class="tc-final-value empty" id="tcMissedFinal">—</div>
+        </div>
+        <div class="tc-badges">
+          <div class="tc-badge" id="tcMissedHeight">Height: —</div>
+          <div class="tc-badge" id="tcMissedCorr">Corr: 0 ft</div>
+        </div>
+      </div>
+
+      <div id="tcInfo" class="temp-info-text">Введите температуру, высоту аэродрома и высоты для расчета.</div>
+      <hr class="divider">
+      <button type="button" class="reset-btn" onclick="resetTemp()">Сброс</button>
+    </div>
