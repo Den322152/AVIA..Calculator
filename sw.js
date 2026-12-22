@@ -1,55 +1,33 @@
-const CACHE_NAME = 'avia-calc-v6.2';
-const ASSETS = [
-  './',
-  './index.html',
-  './manifest.json',
-  './icon.png',
-  './css/app.css',
-  './js/core.js',
-  './js/fuel.js',
-  './js/wind.js',
-  './js/dow.js',
-  './js/temp.js',
-  './js/hot.js',
-  './js/brake.js',
-  './js/snow.js',
-  './sections/fuel.html',
-  './sections/dow.html',
-  './sections/wind.html',
-  './sections/temp.html',
-  './sections/hot.html',
-  './sections/brake.html'
+const CACHE_NAME = 'avia-pilot-entry-v4-3';
+const PRECACHE = [
+  './', './index.html', './manifest.json',
+  './app/index.html', './app/js/auth-gate.js', './app/js/online.js', './app/css/main.css',
+  './app/icons/icon-192.png', './app/icons/icon-512.png'
 ];
-
 self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(PRECACHE)));
   self.skipWaiting();
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS)));
 });
-
 self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys().then(keys => Promise.all(
-      keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))
-    )).then(() => self.clients.claim())
-  );
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME && k.startsWith('avia-pilot-entry-')).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
-
-self.addEventListener('message', event => {
-  if (event.data && event.data.action === 'skipWaiting') self.skipWaiting();
-});
-
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
-  event.respondWith(
-    caches.match(event.request).then(cached => {
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
+  event.respondWith((async () => {
+    try {
+      const response = await fetch(event.request);
+      if (response.ok && (event.request.mode === 'navigate' || /\.(html|js|css|json|png)$/.test(url.pathname))) {
+        const cache = await caches.open(CACHE_NAME);
+        cache.put(event.request, response.clone());
+      }
+      return response;
+    } catch (error) {
+      const cached = await caches.match(event.request);
       if (cached) return cached;
-      return fetch(event.request).catch(() => {
-        if (event.request.mode === 'navigate') return caches.match('./index.html');
-        return new Response('Offline resource unavailable', {
-          status: 503,
-          statusText: 'Offline'
-        });
-      });
-    })
-  );
+      if (event.request.mode === 'navigate') return (await caches.match('./index.html')) || Response.error();
+      return new Response('Offline resource unavailable', {status:503});
+    }
+  })());
 });
