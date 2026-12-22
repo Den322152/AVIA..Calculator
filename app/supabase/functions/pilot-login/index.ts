@@ -98,16 +98,25 @@ Deno.serve(async (req: Request) => {
     const lastName = typeof input.last_name === "string"
       ? input.last_name.trim()
       : "";
-    const phone = typeof input.phone === "string"
-      ? input.phone.replace(/[^\d]/g, "")
-      : "";
+    // Normalize Russian mobile numbers to E.164. The login form shows a fixed +7 prefix,
+    // while the pilot allowlist stores phone_e164 values such as +79135611666.
+    const rawPhone = typeof input.phone === "string" ? input.phone.trim() : "";
+    const phoneDigits = rawPhone.replace(/\D/g, "");
+    let phone = "";
+    if (phoneDigits.length === 11 && phoneDigits.startsWith("7")) {
+      phone = `+${phoneDigits}`;
+    } else if (phoneDigits.length === 11 && phoneDigits.startsWith("8")) {
+      phone = `+7${phoneDigits.slice(1)}`;
+    } else if (phoneDigits.length === 10) {
+      phone = `+7${phoneDigits}`;
+    }
 
     if (
       firstName.length < 1 || firstName.length > 80 ||
       lastName.length < 1 || lastName.length > 80 ||
-      phone.length < 8 || phone.length > 15
+      !/^\+7\d{10}$/.test(phone)
     ) {
-      return reply({ error: "Введите имя, фамилию и корректный номер телефона." }, 400);
+      return reply({ error: "Введите имя, фамилию и корректный номер телефона с кодом +7." }, 400);
     }
 
     // Validate the user's access token with Supabase Auth.

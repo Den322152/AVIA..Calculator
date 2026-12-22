@@ -1,4 +1,4 @@
-const CACHE_NAME = 'avia-pilot-entry-v4-3';
+const CACHE_NAME = 'avia-pilot-entry-v4-4-phone-e164';
 const PRECACHE = [
   './', './index.html', './manifest.json',
   './app/index.html', './app/js/auth-gate.js', './app/js/online.js', './app/css/main.css',

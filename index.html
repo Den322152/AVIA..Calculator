@@ -225,7 +225,7 @@
       const firstName = document.getElementById("firstName").value.trim();
       const lastName = document.getElementById("lastName").value.trim();
       const localPhoneDigits = phoneDigitsOnly(document.getElementById("phoneDigits").value);
-      const phone = `7${localPhoneDigits}`;
+      const phone = `+7${localPhoneDigits}`; // E.164: matches private.pilots.phone_e164 exactly.
 
       if (!firstName || !lastName || localPhoneDigits.length !== 10) {
         setStatus("Введите имя, фамилию и все 10 цифр номера телефона.", "error");
