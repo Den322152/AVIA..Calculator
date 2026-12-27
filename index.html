@@ -92,7 +92,7 @@
         <div class="brand-name">AVIA <span>CALCULATOR</span></div>
         <div class="brand-sub">PILOT ACCESS</div>
       </div>
-      <div class="version">TEST APP · v4.6 PIN 4</div>
+      <div class="version">TEST APP · v4.6.3 PIN 4</div>
     </header>
 
     <section class="card">
@@ -263,8 +263,14 @@
       }
     }
     for (const [el, counter, prefix] of [[pinInput, pinCount, "Введено"], [pinConfirm, pinConfirmCount, "Повтор"]]) {
-      el.addEventListener("input", () => updatePinCount(el, counter, prefix));
-      el.addEventListener("change", () => updatePinCount(el, counter, prefix));
+      const refreshPinField = () => {
+        updatePinCount(el, counter, prefix);
+        // Clear an old validation banner as soon as the user edits a PIN field.
+        if (statusBox.classList.contains("show")) clearStatus();
+      };
+      el.addEventListener("input", refreshPinField);
+      el.addEventListener("change", refreshPinField);
+      el.addEventListener("paste", () => setTimeout(refreshPinField, 0));
     }
 
     async function callPilotLogin(accessToken, firstName, lastName, phone) {
@@ -344,20 +350,56 @@
       window.location.replace(APP_URL);
     }
 
-    async function getOrCreateAnonymousSession() {
-      const { data, error } = await supabase.auth.getSession();
-      if (error) throw error;
-      if (data.session) return data.session;
-      const created = await supabase.auth.signInAnonymously();
-      if (created.error) throw created.error;
-      if (!created.data.session) throw new Error("Supabase не создал временную сессию. Проверьте Anonymous sign-ins.");
-      return created.data.session;
+    async function clearBrokenLocalSession() {
+      // The old anonymous Auth user may have been deleted in Supabase while its JWT
+      // remained in this browser. Clear only the local Supabase session, not app data.
+      try { await supabase.auth.signOut({ scope: "local" }); } catch (_) {}
     }
 
-    async function setupPin(firstName, lastName, phone, pin) {
+    async function getOrCreateAnonymousSession() {
+      let currentSession = null;
+      try {
+        const { data, error } = await supabase.auth.getSession();
+        if (error) throw error;
+        currentSession = data?.session || null;
+      } catch (error) {
+        console.warn("Could not read cached Supabase session; clearing local auth state.", error?.message || error);
+        await clearBrokenLocalSession();
+      }
+
+      if (currentSession?.access_token) {
+        // Do not trust a cached JWT after its Auth user has been deleted.
+        const { data: userData, error: userError } = await supabase.auth.getUser(currentSession.access_token);
+        if (!userError && userData?.user?.id === currentSession.user?.id) {
+          if (!userData.user.is_anonymous) {
+            throw new Error("На этом устройстве уже выполнен постоянный вход. Выберите «У меня есть PIN».");
+          }
+          return currentSession;
+        }
+        console.warn("Cached Auth session points to a missing/invalid user; creating a fresh anonymous session.", userError?.message || "User mismatch");
+        await clearBrokenLocalSession();
+      }
+
+      const created = await supabase.auth.signInAnonymously();
+      if (created.error) throw created.error;
+      const freshSession = created.data?.session;
+      if (!freshSession?.access_token || !freshSession.user?.id) {
+        throw new Error("Supabase не создал временную сессию. Проверьте Anonymous sign-ins.");
+      }
+      const { data: verified, error: verifyError } = await supabase.auth.getUser(freshSession.access_token);
+      if (verifyError || verified?.user?.id !== freshSession.user.id || !verified.user.is_anonymous) {
+        await clearBrokenLocalSession();
+        throw new Error("Не удалось подтвердить новую временную сессию Supabase. Повторите запуск.");
+      }
+      return freshSession;
+    }
+
+    async function setupPin(firstName, lastName, phone, pin, confirmPinValue) {
       setStatus("Проверяем профиль пилота…", "info");
       const session = await getOrCreateAnonymousSession();
-      const { data: userData, error: userError } = await supabase.auth.getUser();
+      // Pass the exact freshly validated JWT rather than letting the SDK re-read
+      // potentially stale session state from browser storage.
+      const { data: userData, error: userError } = await supabase.auth.getUser(session.access_token);
       if (userError) throw userError;
       const legacyUser = userData?.user;
       if (!legacyUser || !legacyUser.is_anonymous) {
@@ -373,7 +415,7 @@
         last_name: lastName,
         phone,
         pin,
-        pin_confirm: pinConfirm.value.trim()
+        pin_confirm: confirmPinValue
       }, session.access_token);
       const user = await exchangeMagicLink(enrolled);
       saveVerifiedProfile(enrolled.profile || profile, user.id);
@@ -421,6 +463,9 @@
       const phone = `+7${localDigits}`;
       const pin = normalizePinDigits(pinInput.value);
       const confirmPin = normalizePinDigits(pinConfirm.value);
+      // Write the normalized values back before validation and server submission.
+      pinInput.value = pin;
+      pinConfirm.value = confirmPin;
       updatePinCount(pinInput, pinCount, "Введено");
       updatePinCount(pinConfirm, pinConfirmCount, "Повтор");
       const firstName = firstNameInput.value.trim();
@@ -431,7 +476,7 @@
         phoneInput.focus();
         return;
       }
-      if (!/^\d{4}$/.test(pin)) {
+      if (pin.length !== 4) {
         setStatus("PIN должен состоять ровно из 4 цифр.", "error");
         pinInput.focus();
         return;
@@ -458,7 +503,7 @@
       submitBtn.innerHTML = '<span class="spinner"></span>Проверяем данные…';
       let redirecting = false;
       try {
-        if (mode === "setup") await setupPin(firstName, lastName, phone, pin);
+        if (mode === "setup") await setupPin(firstName, lastName, phone, pin, confirmPin);
         else await loginWithPin(phone, pin);
         redirecting = true;
         openApplication();
