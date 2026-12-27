@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b1423">
-  <title>AVIA CALCULATOR — вход пилота</title>
+  <title>AVIA CALCULATOR — вход пилота по четырёхзначному PIN</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./app/icons/icon-192.png">
   <style>
@@ -72,6 +72,15 @@
     .footer { margin:14px 5px 0; color:#61758e; font-size:10px; line-height:1.5; text-align:center; }
     .spinner { display:inline-block; width:13px; height:13px; margin-right:7px; vertical-align:-2px; border:2px solid rgba(255,255,255,.25); border-top-color:#fff; border-radius:50%; animation:spin .7s linear infinite; }
     @keyframes spin { to { transform:rotate(360deg); } }
+
+    .mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:0 0 18px;padding:4px;border:1px solid #263a54;border-radius:12px;background:#0a1728}
+    .mode-btn{min-height:38px;border:0;border-radius:8px;background:transparent;color:#91a5bf;font:inherit;font-size:12px;font-weight:800;cursor:pointer;padding:7px 8px}
+    .mode-btn.active{background:#1b4778;color:#fff;box-shadow:0 3px 12px rgba(0,0,0,.2)}
+    .field-hidden{display:none!important}
+    .pin-input{letter-spacing:.42em;font-weight:850;font-variant-numeric:tabular-nums;text-align:center}
+    .pin-help{margin:8px 0 0;color:#8298b4;font-size:11px;line-height:1.45}
+    .secondary-note{margin:14px 0 0;color:#758aa5;font-size:11px;line-height:1.5}
+
     @media (max-width:420px) { body { padding:14px; } .card { padding:21px 18px; } h1 { font-size:22px; } }
   </style>
 </head>
@@ -82,21 +91,30 @@
         <div class="brand-name">AVIA <span>CALCULATOR</span></div>
         <div class="brand-sub">PILOT ACCESS</div>
       </div>
-      <div class="version">TEST APP</div>
+      <div class="version">TEST APP · v4.6 PIN 4</div>
     </header>
 
     <section class="card">
       <div class="form-wrap" id="formWrap">
         <div class="eyebrow">Проверка доступа</div>
-        <h1>Вход пилота</h1>
-        <p class="intro">Введите данные из списка пилотов, чтобы войти в приложение.</p>
+        <h1 id="formTitle">Вход пилота</h1>
+        <p class="intro" id="formIntro">Введите номер телефона и свой четырёхзначный PIN.</p>
+
+        <div class="mode-switch" role="group" aria-label="Режим входа">
+          <button class="mode-btn active" id="modeLoginBtn" type="button">У меня есть PIN</button>
+          <button class="mode-btn" id="modeSetupBtn" type="button">Первый вход</button>
+        </div>
 
         <form id="loginForm" novalidate>
-          <label for="firstName">Имя</label>
-          <input id="firstName" name="firstName" autocomplete="given-name" maxlength="80" placeholder="Введите имя" required>
+          <div id="firstNameField" class="field-hidden">
+            <label for="firstName">Имя</label>
+            <input id="firstName" name="firstName" autocomplete="given-name" maxlength="80" placeholder="Введите имя">
+          </div>
 
-          <label for="lastName">Фамилия</label>
-          <input id="lastName" name="lastName" autocomplete="family-name" maxlength="80" placeholder="Введите фамилию" required>
+          <div id="lastNameField" class="field-hidden">
+            <label for="lastName">Фамилия</label>
+            <input id="lastName" name="lastName" autocomplete="family-name" maxlength="80" placeholder="Введите фамилию">
+          </div>
 
           <label for="phoneDigits">Номер телефона</label>
           <div class="phone-field">
@@ -105,8 +123,20 @@
           </div>
           <p class="hint">Введите 10 цифр номера после +7.</p>
 
-          <button class="primary" id="submitBtn" type="submit">Проверить и войти</button>
+          <label for="pinInput">PIN-код</label>
+          <div class="pin-wrap">
+            <input id="pinInput" name="pin" class="pin-input" type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}" placeholder="••••" required>
+          </div>
+          <p class="pin-help" id="pinHelp">Введите свой четырёхзначный PIN для входа с любого устройства.</p>
+
+          <div id="pinConfirmWrap" class="field-hidden">
+            <label for="pinConfirm">Повторите PIN-код</label>
+            <input id="pinConfirm" name="pinConfirm" class="pin-input" type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}" placeholder="••••">
+          </div>
+
+          <button class="primary" id="submitBtn" type="submit">Войти в приложение</button>
         </form>
+        <p class="secondary-note" id="modeNote">Используйте один и тот же номер и PIN на компьютере, телефоне и планшете.</p>
         <div class="status" id="statusBox" role="status" aria-live="polite"></div>
       </div>
     </section>
@@ -125,11 +155,11 @@
   <script type="module">
     import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-    // Public publishable key — safe to use in a browser. Never put a secret/service_role key here.
     const SUPABASE_URL = "https://qxzykonveadahlwldppp.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_aVHG_Oo2ZdaUDwFfO0Fs4A_NmblzQqD";
     const LOGIN_FUNCTION_URL = `${SUPABASE_URL}/functions/v1/pilot-login`;
-    const PROFILE_CACHE_KEY = "aviaPilotLoginTestProfileV1";
+    const PIN_FUNCTION_URL = `${SUPABASE_URL}/functions/v1/pilot-pin-auth`;
+    const PROFILE_CACHE_KEY = "aviaPilotLoginProfileV1";
     const APP_PROFILE_KEY = "avia_pilot_profile_v1";
     const APP_URL = "./app/index.html";
 
@@ -137,10 +167,25 @@
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
     });
 
-    const form = document.getElementById("loginForm");
-    const submitBtn = document.getElementById("submitBtn");
-    const statusBox = document.getElementById("statusBox");
-    const formWrap = document.getElementById("formWrap");
+    const $ = (id) => document.getElementById(id);
+    const form = $("loginForm");
+    const submitBtn = $("submitBtn");
+    const statusBox = $("statusBox");
+    const loginModeBtn = $("modeLoginBtn");
+    const setupModeBtn = $("modeSetupBtn");
+    const firstNameField = $("firstNameField");
+    const lastNameField = $("lastNameField");
+    const firstNameInput = $("firstName");
+    const lastNameInput = $("lastName");
+    const phoneInput = $("phoneDigits");
+    const pinInput = $("pinInput");
+    const pinConfirm = $("pinConfirm");
+    const pinConfirmWrap = $("pinConfirmWrap");
+    const pinHelp = $("pinHelp");
+    const modeNote = $("modeNote");
+    const formTitle = $("formTitle");
+    const formIntro = $("formIntro");
+    let mode = "login";
 
     function setStatus(message, kind = "info") {
       statusBox.textContent = message;
@@ -150,35 +195,38 @@
       statusBox.textContent = "";
       statusBox.className = "status";
     }
-    function saveVerifiedProfile(profile, authUserId) {
-      const verified = {
-        id: String(profile.id || ""),
-        display_name: String(profile.display_name || ""),
-        auth_user_id: String(authUserId || "")
-      };
-      if (!verified.id || !verified.display_name || !verified.auth_user_id) {
-        throw new Error("Сервер не вернул полный подтверждённый профиль.");
-      }
-      // Keep the legacy display cache and the exact profile shape expected by MAP.
-      localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(verified));
-      localStorage.setItem(APP_PROFILE_KEY, JSON.stringify(verified));
-      return verified;
+    function setMode(nextMode) {
+      mode = nextMode;
+      const setup = mode === "setup";
+      loginModeBtn.classList.toggle("active", !setup);
+      setupModeBtn.classList.toggle("active", setup);
+      firstNameField.classList.toggle("field-hidden", !setup);
+      lastNameField.classList.toggle("field-hidden", !setup);
+      pinConfirmWrap.classList.toggle("field-hidden", !setup);
+      firstNameInput.required = setup;
+      lastNameInput.required = setup;
+      pinConfirm.required = setup;
+      pinInput.autocomplete = setup ? "new-password" : "off";
+      pinHelp.textContent = setup
+        ? "Придумайте PIN из 4 цифр. Не используйте простые комбинации."
+        : "Введите свой четырёхзначный PIN для входа на любом устройстве.";
+      formTitle.textContent = setup ? "Первый вход" : "Вход пилота";
+      formIntro.textContent = setup
+        ? "Подтвердите данные пилота и создайте личный PIN."
+        : "Введите номер телефона и свой четырёхзначный PIN.";
+      submitBtn.textContent = setup ? "Создать PIN и войти" : "Войти в приложение";
+      modeNote.textContent = setup
+        ? "Создайте PIN на устройстве, где профиль пилота уже был подтверждён."
+        : "Один номер и PIN работают на компьютере, телефоне и планшете.";
+      clearStatus();
     }
-
-    function openApplication() {
-      setStatus("Вход выполнен. Открываем AVIA CALCULATOR…", "success");
-      submitBtn.disabled = true;
-      submitBtn.innerHTML = '<span class="spinner"></span>Открываем приложение…';
-      // replace() prevents returning to the login form with the browser Back button.
-      window.location.replace(APP_URL);
-    }
+    loginModeBtn.addEventListener("click", () => setMode("login"));
+    setupModeBtn.addEventListener("click", () => setMode("setup"));
+    setMode("login");
 
     function phoneDigitsOnly(value) {
       let digits = String(value || "").replace(/\D/g, "");
-      // Allow pasting a complete Russian number as well as typing the 10 digits after +7.
-      if (digits.length === 11 && (digits.startsWith("7") || digits.startsWith("8"))) {
-        digits = digits.slice(1);
-      }
+      if (digits.length === 11 && (digits.startsWith("7") || digits.startsWith("8"))) digits = digits.slice(1);
       return digits.slice(0, 10);
     }
     function formatPhoneDigits(value) {
@@ -188,31 +236,157 @@
       if (digits.length <= 8) return `${digits.slice(0, 3)} ${digits.slice(3, 6)}-${digits.slice(6)}`;
       return `${digits.slice(0, 3)} ${digits.slice(3, 6)}-${digits.slice(6, 8)}-${digits.slice(8, 10)}`;
     }
-
-    const phoneInput = document.getElementById("phoneDigits");
-    phoneInput.addEventListener("input", () => {
-      phoneInput.value = formatPhoneDigits(phoneInput.value);
-    });
+    phoneInput.addEventListener("input", () => phoneInput.value = formatPhoneDigits(phoneInput.value));
     phoneInput.addEventListener("paste", (event) => {
       event.preventDefault();
-      const pasted = event.clipboardData?.getData("text") || "";
-      phoneInput.value = formatPhoneDigits(pasted);
+      phoneInput.value = formatPhoneDigits(event.clipboardData?.getData("text") || "");
     });
+    for (const el of [pinInput, pinConfirm]) {
+      el.addEventListener("input", () => el.value = el.value.replace(/\D/g, "").slice(0, 4));
+    }
 
-    // Existing verified pilots skip the form only if the saved profile belongs to this exact Auth user.
+    async function callPilotLogin(accessToken, firstName, lastName, phone) {
+      const response = await fetch(LOGIN_FUNCTION_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": SUPABASE_PUBLISHABLE_KEY,
+          "Authorization": `Bearer ${accessToken}`
+        },
+        body: JSON.stringify({ first_name: firstName, last_name: lastName, phone })
+      });
+      let result = {};
+      try { result = await response.json(); } catch (_) {}
+      if (!response.ok || result.success !== true || !result.profile) {
+        throw new Error(result.error || `Проверка пилота не пройдена (HTTP ${response.status}).`);
+      }
+      return result.profile;
+    }
+
+    async function callPinFunction(payload, accessToken = "") {
+      const headers = {
+        "Content-Type": "application/json",
+        "apikey": SUPABASE_PUBLISHABLE_KEY
+      };
+      if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+      const response = await fetch(PIN_FUNCTION_URL, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(payload)
+      });
+      let result = {};
+      try { result = await response.json(); } catch (_) {}
+      if (!response.ok || result.success !== true || !result.token_hash) {
+        const error = new Error(result.error || `Ошибка входа (HTTP ${response.status}).`);
+        error.status = response.status;
+        throw error;
+      }
+      return result;
+    }
+
+    async function exchangeMagicLink(result) {
+      const { data, error } = await supabase.auth.verifyOtp({
+        token_hash: result.token_hash,
+        type: result.verification_type || "magiclink"
+      });
+      if (error) throw error;
+      const user = data?.user || data?.session?.user;
+      if (!data?.session?.access_token || !user?.id) {
+        throw new Error("Supabase не вернул полноценную сессию. Повторите вход.");
+      }
+      if (result.auth_user_id && user.id !== result.auth_user_id) {
+        await supabase.auth.signOut();
+        throw new Error("Supabase вернул другой профиль. Вход остановлен для защиты учётной записи.");
+      }
+      return user;
+    }
+
+    function saveVerifiedProfile(profile, authUserId) {
+      const verified = {
+        id: String(profile.id || ""),
+        display_name: String(profile.display_name || ""),
+        auth_user_id: String(authUserId || "")
+      };
+      if (!verified.id || !verified.display_name || !verified.auth_user_id) {
+        throw new Error("Сервер не вернул подтверждённый профиль пилота.");
+      }
+      localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(verified));
+      localStorage.setItem(APP_PROFILE_KEY, JSON.stringify(verified));
+      return verified;
+    }
+
+    function openApplication() {
+      setStatus("Вход выполнен. Открываем AVIA CALCULATOR…", "success");
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span class="spinner"></span>Открываем приложение…';
+      window.location.replace(APP_URL);
+    }
+
+    async function getOrCreateAnonymousSession() {
+      const { data, error } = await supabase.auth.getSession();
+      if (error) throw error;
+      if (data.session) return data.session;
+      const created = await supabase.auth.signInAnonymously();
+      if (created.error) throw created.error;
+      if (!created.data.session) throw new Error("Supabase не создал временную сессию. Проверьте Anonymous sign-ins.");
+      return created.data.session;
+    }
+
+    async function setupPin(firstName, lastName, phone, pin) {
+      setStatus("Проверяем профиль пилота…", "info");
+      const session = await getOrCreateAnonymousSession();
+      const { data: userData, error: userError } = await supabase.auth.getUser();
+      if (userError) throw userError;
+      const legacyUser = userData?.user;
+      if (!legacyUser || !legacyUser.is_anonymous) {
+        throw new Error("Первый PIN нужно создать на устройстве со старой подтверждённой сессией. На этом устройстве выберите «У меня есть PIN» или обратитесь к администратору.");
+      }
+
+      // The old allowlist check remains authoritative and does not permit profile takeover.
+      const profile = await callPilotLogin(session.access_token, firstName, lastName, phone);
+      setStatus("Создаём защищённую учётную запись и сохраняем PIN…", "info");
+      const enrolled = await callPinFunction({
+        action: "enroll",
+        first_name: firstName,
+        last_name: lastName,
+        phone,
+        pin,
+        pin_confirm: pinConfirm.value.trim()
+      }, session.access_token);
+      const user = await exchangeMagicLink(enrolled);
+      saveVerifiedProfile(enrolled.profile || profile, user.id);
+      return user;
+    }
+
+    async function loginWithPin(phone, pin) {
+      setStatus("Проверяем номер и PIN…", "info");
+      const result = await callPinFunction({ action: "login", phone, pin });
+      setStatus("Открываем защищённую сессию…", "info");
+      const user = await exchangeMagicLink(result);
+      saveVerifiedProfile(result.profile, user.id);
+      return user;
+    }
+
+    // Restore only a permanent PIN account with a matching verified profile cache.
     (async () => {
       try {
-        const { data: { session }, error } = await supabase.auth.getSession();
+        const { data: sessionData, error } = await supabase.auth.getSession();
         if (error) throw error;
+        const session = sessionData?.session;
         if (!session) return;
-        const { data: { user }, error: userError } = await supabase.auth.getUser();
-        if (userError || !user || user.id !== session.user.id) return;
-        const cached = JSON.parse(localStorage.getItem(PROFILE_CACHE_KEY) || "null");
-        const appProfile = JSON.parse(localStorage.getItem(APP_PROFILE_KEY) || "null");
-        const matches = cached?.id && cached?.display_name &&
-          cached.auth_user_id === user.id &&
-          appProfile?.id === cached.id && appProfile?.auth_user_id === user.id;
-        if (matches) window.location.replace(APP_URL);
+        const { data: userData, error: userError } = await supabase.auth.getUser();
+        if (userError || !userData?.user || userData.user.id !== session.user.id) return;
+        let cached = null;
+        let appProfile = null;
+        try { cached = JSON.parse(localStorage.getItem(PROFILE_CACHE_KEY) || "null"); } catch (_) {}
+        try { appProfile = JSON.parse(localStorage.getItem(APP_PROFILE_KEY) || "null"); } catch (_) {}
+        const matches = cached?.id && cached?.display_name && cached.auth_user_id === userData.user.id &&
+          appProfile?.id === cached.id && appProfile?.auth_user_id === userData.user.id;
+        if (!userData.user.is_anonymous && matches) window.location.replace(APP_URL);
+        if (userData.user.is_anonymous && matches) {
+          setMode("setup");
+          modeNote.textContent = "На этом устройстве уже есть старая привязка. Создайте PIN, чтобы входить на других устройствах.";
+        }
       } catch (error) {
         console.warn("Session restore skipped:", error);
       }
@@ -221,66 +395,51 @@
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       clearStatus();
+      const localDigits = phoneDigitsOnly(phoneInput.value);
+      const phone = `+7${localDigits}`;
+      const pin = pinInput.value.trim();
+      const confirmPin = pinConfirm.value.trim();
+      const firstName = firstNameInput.value.trim();
+      const lastName = lastNameInput.value.trim();
 
-      const firstName = document.getElementById("firstName").value.trim();
-      const lastName = document.getElementById("lastName").value.trim();
-      const localPhoneDigits = phoneDigitsOnly(document.getElementById("phoneDigits").value);
-      const phone = `+7${localPhoneDigits}`; // E.164: matches private.pilots.phone_e164 exactly.
-
-      if (!firstName || !lastName || localPhoneDigits.length !== 10) {
-        setStatus("Введите имя, фамилию и все 10 цифр номера телефона.", "error");
+      if (localDigits.length !== 10) {
+        setStatus("Введите все 10 цифр номера телефона после +7.", "error");
+        phoneInput.focus();
         return;
+      }
+      if (!/^\d{4}$/.test(pin)) {
+        setStatus("PIN должен состоять ровно из 4 цифр.", "error");
+        pinInput.focus();
+        return;
+      }
+      if (mode === "setup") {
+        if (!firstName || !lastName) {
+          setStatus("Введите имя и фамилию из списка пилотов.", "error");
+          (!firstName ? firstNameInput : lastNameInput).focus();
+          return;
+        }
+        if (pin !== confirmPin) {
+          setStatus("PIN-коды не совпадают.", "error");
+          pinConfirm.focus();
+          return;
+        }
       }
 
       submitBtn.disabled = true;
       submitBtn.innerHTML = '<span class="spinner"></span>Проверяем данные…';
       let redirecting = false;
-
       try {
-        setStatus("Проверяем сессию приложения…", "info");
-        let { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-        if (sessionError) throw sessionError;
-
-        if (!sessionData.session) {
-          const { data, error } = await supabase.auth.signInAnonymously();
-          if (error) throw error;
-          sessionData = { session: data.session };
-        }
-
-        const accessToken = sessionData.session?.access_token;
-        if (!accessToken) throw new Error("Не удалось получить токен сессии Supabase.");
-
-        setStatus("Сессия создана. Проверяем профиль пилота…", "info");
-        const response = await fetch(LOGIN_FUNCTION_URL, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "apikey": SUPABASE_PUBLISHABLE_KEY,
-            "Authorization": `Bearer ${accessToken}`
-          },
-          body: JSON.stringify({ first_name: firstName, last_name: lastName, phone })
-        });
-
-        let result = {};
-        try { result = await response.json(); } catch { /* handled below */ }
-
-        if (!response.ok || result.success !== true || !result.profile) {
-          const message = result.error || `Проверка не пройдена (HTTP ${response.status}).`;
-          setStatus(`${message}\nПроверьте данные или обратитесь к администратору.`, "error");
-          return;
-        }
-
-        const profile = saveVerifiedProfile(result.profile, sessionData.session.user.id);
+        if (mode === "setup") await setupPin(firstName, lastName, phone, pin);
+        else await loginWithPin(phone, pin);
         redirecting = true;
         openApplication();
-        return;
       } catch (error) {
-        const message = error?.message || String(error);
-        setStatus(`Не удалось выполнить вход.\n${message}\n\nПроверьте интернет, Anonymous Sign-Ins и публикацию функции pilot-login.`, "error");
+        console.error("AVIA PIN authentication failed:", error);
+        setStatus(error?.message || "Не удалось выполнить вход. Попробуйте позже.", "error");
       } finally {
         if (!redirecting) {
           submitBtn.disabled = false;
-          submitBtn.textContent = "Проверить и войти";
+          submitBtn.textContent = mode === "setup" ? "Создать PIN и войти" : "Войти в приложение";
         }
       }
     });
