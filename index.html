@@ -82,6 +82,7 @@
     .secondary-note{margin:14px 0 0;color:#758aa5;font-size:11px;line-height:1.5}
 
     @media (max-width:420px) { body { padding:14px; } .card { padding:21px 18px; } h1 { font-size:22px; } }
+  .pin-count{margin:5px 0 8px;color:#8fb4d8;font-size:11px;min-height:14px}.pin-count.complete{color:#39d98a;font-weight:700}
   </style>
 </head>
 <body>
@@ -125,13 +126,15 @@
 
           <label for="pinInput">PIN-код</label>
           <div class="pin-wrap">
-            <input id="pinInput" name="pin" class="pin-input" type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}" placeholder="••••" required>
+            <input id="pinInput" name="pin" class="pin-input" type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}" placeholder="Введите 4 цифры" required>
           </div>
+          <p class="pin-count" id="pinCount" aria-live="polite">Введено: 0 из 4</p>
           <p class="pin-help" id="pinHelp">Введите свой четырёхзначный PIN для входа с любого устройства.</p>
 
           <div id="pinConfirmWrap" class="field-hidden">
             <label for="pinConfirm">Повторите PIN-код</label>
-            <input id="pinConfirm" name="pinConfirm" class="pin-input" type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}" placeholder="••••">
+            <input id="pinConfirm" name="pinConfirm" class="pin-input" type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}" placeholder="Повторите 4 цифры">
+            <p class="pin-count" id="pinConfirmCount" aria-live="polite">Повтор: 0 из 4</p>
           </div>
 
           <button class="primary" id="submitBtn" type="submit">Войти в приложение</button>
@@ -241,8 +244,27 @@
       event.preventDefault();
       phoneInput.value = formatPhoneDigits(event.clipboardData?.getData("text") || "");
     });
-    for (const el of [pinInput, pinConfirm]) {
-      el.addEventListener("input", () => el.value = el.value.replace(/\D/g, "").slice(0, 4));
+    function normalizePinDigits(value) {
+      // Normalize full-width numerals and Arabic/Persian digits to ASCII before validation.
+      return String(value ?? "").normalize("NFKC")
+        .replace(/[٠-٩]/g, ch => String(ch.charCodeAt(0) - 0x0660))
+        .replace(/[۰-۹]/g, ch => String(ch.charCodeAt(0) - 0x06F0))
+        .replace(/[^0-9]/g, "")
+        .slice(0, 4);
+    }
+    const pinCount = $("pinCount");
+    const pinConfirmCount = $("pinConfirmCount");
+    function updatePinCount(el, counter, prefix) {
+      const digits = normalizePinDigits(el.value);
+      if (el.value !== digits) el.value = digits;
+      if (counter) {
+        counter.textContent = `${prefix}: ${digits.length} из 4`;
+        counter.classList.toggle("complete", digits.length === 4);
+      }
+    }
+    for (const [el, counter, prefix] of [[pinInput, pinCount, "Введено"], [pinConfirm, pinConfirmCount, "Повтор"]]) {
+      el.addEventListener("input", () => updatePinCount(el, counter, prefix));
+      el.addEventListener("change", () => updatePinCount(el, counter, prefix));
     }
 
     async function callPilotLogin(accessToken, firstName, lastName, phone) {
@@ -397,8 +419,10 @@
       clearStatus();
       const localDigits = phoneDigitsOnly(phoneInput.value);
       const phone = `+7${localDigits}`;
-      const pin = pinInput.value.trim();
-      const confirmPin = pinConfirm.value.trim();
+      const pin = normalizePinDigits(pinInput.value);
+      const confirmPin = normalizePinDigits(pinConfirm.value);
+      updatePinCount(pinInput, pinCount, "Введено");
+      updatePinCount(pinConfirm, pinConfirmCount, "Повтор");
       const firstName = firstNameInput.value.trim();
       const lastName = lastNameInput.value.trim();
 
@@ -413,6 +437,11 @@
         return;
       }
       if (mode === "setup") {
+        if (confirmPin.length !== 4) {
+          setStatus(`В поле повтора введено ${confirmPin.length} из 4 цифр.`, "error");
+          pinConfirm.focus();
+          return;
+        }
         if (!firstName || !lastName) {
           setStatus("Введите имя и фамилию из списка пилотов.", "error");
           (!firstName ? firstNameInput : lastNameInput).focus();

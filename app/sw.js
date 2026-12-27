@@ -1,4 +1,4 @@
-const CACHE_NAME = 'avia-calculator-v7.5-online-v4-6-pin4';
+const CACHE_NAME = 'avia-calculator-v7.5-online-v4.6.1.1-input-fix';
 const APP_ASSETS = [
   './', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png',
   './css/main.css', './css/snow-overlay.css', './css/map.css',

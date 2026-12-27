@@ -1,4 +1,4 @@
-const CACHE_NAME = 'avia-pilot-entry-v4-6-pin4';
+const CACHE_NAME = 'avia-pilot-entry-v4.6.1.1-input-fix';
 const PRECACHE = [
   './', './index.html', './manifest.json',
   './app/index.html', './app/js/auth-gate.js', './app/js/online.js', './app/css/main.css',
