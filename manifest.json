@@ -1,15 +1,23 @@
 {
   "name": "AVIA CALCULATOR",
-  "short_name": "AVIA CALC",
-  "start_url": "./index.html",
+  "short_name": "AVIA",
+  "description": "Aviation calculator and pilot city map",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#0f172a",
+  "orientation": "any",
+  "background_color": "#0b1423",
+  "theme_color": "#0b1423",
   "icons": [
     {
-      "src": "./icon.png",
-      "sizes": "180x180",
+      "src": "./app/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./app/icons/icon-512.png",
+      "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     }
